@@ -3,11 +3,14 @@ package config
 import (
 	"fmt"
 	"os"
+	"path/filepath"
 	"time"
 
 	"github.com/go-playground/validator/v10"
 	"gopkg.in/yaml.v3"
 )
+
+var configPath = filepath.Join("config", "config.yaml")
 
 type Config struct {
 	Database   DatabaseConfig   `yaml:"database"`
@@ -50,30 +53,30 @@ type RanksEntry struct {
 }
 
 type CommandsConfig struct {
-	Daily    DailyConfig    `yaml:"daily"`
-	Bet      BetConfig      `yaml:"bet"`
-	Duel     DuelConfig     `yaml:"duel"`
-	ArenaTop ArenaTopConfig `yaml:"arena_top"`
+	Daily    DailyConfig    `yaml:"daily" validate:"required"`
+	Bet      BetConfig      `yaml:"bet" validate:"required"`
+	Duel     DuelConfig     `yaml:"duel" validate:"required"`
+	ArenaTop ArenaTopConfig `yaml:"arena_top" validate:"required"`
 }
 
 type DailyConfig struct {
-	JijaCoinAmount int64 `yaml:"jija_coin_amount" validate:"required"`
+	JijaCoinAmount int64 `yaml:"jija_coin_amount" validate:"min=0"`
 	ResetHourUTC   int   `yaml:"reset_hour_utc" validate:"min=0,max=23"`
 }
 
 type BetConfig struct {
-	BaseProbability float64 `yaml:"base_probability" validate:"required"`
-	PayoutMultiple  float64 `yaml:"payout_multiple" validate:"required"`
-	DailyLimit      int     `yaml:"daily_limit" validate:"required"`
+	BaseProbability float64 `yaml:"base_probability" validate:"gte=0.0,lte=1.0"`
+	PayoutMultiple  float64 `yaml:"payout_multiple" validate:"gte=0.0"`
+	DailyLimit      int     `yaml:"daily_limit" validate:"min=0"`
 	ResetHourUTC    int     `yaml:"reset_hour_utc" validate:"min=0,max=23"`
 }
 
 type DuelConfig struct {
-	MMR MMRConfig
+	MMR MMRConfig `yaml:"mmr" validate:"required"`
 
-	DailyLimit     int           `yaml:"daily_limit" validate:"required"`
+	DailyLimit     int           `yaml:"daily_limit" validate:"min=0"`
 	ResetHourUTC   int           `yaml:"reset_hour_utc" validate:"min=0,max=23"`
-	ExpiryDuration time.Duration `yaml:"expiry_duration" validate:"required"`
+	ExpiryDuration time.Duration `yaml:"expiry_duration" validate:"min=1m,max=24h"`
 }
 
 type ArenaTopConfig struct {
@@ -81,12 +84,12 @@ type ArenaTopConfig struct {
 }
 
 type MMRConfig struct {
-	ELO ELOConfig `yaml:"elo"`
+	ELO ELOConfig `yaml:"elo" validate:"required"`
 }
 
 type ELOConfig struct {
-	DefaultRating int `yaml:"default_rating" validate:"required"`
-	KFactor       int `yaml:"k_factor" validate:"required"`
+	DefaultRating int `yaml:"default_rating" validate:"min=0"`
+	KFactor       int `yaml:"k_factor" validate:"min=0"`
 }
 
 type LoggingConfig struct {
@@ -105,19 +108,10 @@ func NewConfig() (Config, error) {
 		return Config{}, fmt.Errorf("failed to unmarshal config: %w", err)
 	}
 
-	if err := cfg.validate(); err != nil {
+	validate := validator.New()
+	if err := validate.Struct(cfg); err != nil {
 		return Config{}, fmt.Errorf("failed to validate config: %w", err)
 	}
 
 	return cfg, nil
-}
-
-func (c Config) validate() error {
-	validate := validator.New()
-
-	if err := validate.Struct(c); err != nil {
-		return err
-	}
-
-	return nil
 }
