@@ -6,6 +6,7 @@ import (
 
 	"jijabot/internal/duelling"
 	"jijabot/internal/gambling"
+	"jijabot/internal/grant"
 	"jijabot/internal/logger"
 	"jijabot/internal/mining"
 )
@@ -55,6 +56,10 @@ type Duellist interface {
 	Accept(ctx context.Context, opponentTwitchID, opponentName string) (duelling.AcceptResult, error)
 	Decline(ctx context.Context, opponentTwitchID, opponentName string) (duelling.DeclineResult, error)
 	Cancel(ctx context.Context, challengerTwitchID, challengerName string) (duelling.CancelResult, error)
+}
+
+type Granter interface {
+	Grant(ctx context.Context, granterName, granteeName string, amount int64) (grant.Result, error)
 }
 
 type StatsProvider interface {

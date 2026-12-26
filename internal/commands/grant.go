@@ -32,10 +32,6 @@ type grantSuccessData struct {
 	NewBalance int64
 }
 
-type Granter interface {
-	Grant(ctx context.Context, granterName, granteeName string, amount int64) (grant.Result, error)
-}
-
 type GrantCommand struct {
 	streamerChecker StreamerChecker
 	granter         Granter
