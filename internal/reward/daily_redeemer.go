@@ -65,6 +65,8 @@ func NewDailyRedeemer(
 
 func (dc *DailyRedeemer) Amount() int64 { return dc.amount }
 
+func (dc *DailyRedeemer) ResetHour() int { return dc.resetHour }
+
 func (dc *DailyRedeemer) Redeem(ctx context.Context, twitchUserID, username string) (int64, error) {
 	tx, err := dc.txBeginner.BeginTx(ctx, nil)
 	if err != nil {

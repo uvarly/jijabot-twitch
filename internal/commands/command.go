@@ -41,6 +41,7 @@ type BalanceGetter interface {
 
 type DailyRedeemer interface {
 	Amount() int64
+	ResetHour() int
 	Redeem(ctx context.Context, twitchUserID, username string) (int64, error)
 }
 

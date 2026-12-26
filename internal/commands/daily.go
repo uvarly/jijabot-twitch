@@ -16,7 +16,8 @@ const (
 )
 
 type dailyErrorData struct {
-	User string
+	User      string
+	ResetHour int
 }
 
 type dailySuccessData struct {
@@ -69,5 +70,5 @@ func (c *DailyCommand) Execute(ctx context.Context, p Payload, r Responder) erro
 }
 
 func (c *DailyCommand) pickError(ctx context.Context, scenario string, p Payload) string {
-	return pickPhraseOrFallback(ctx, c.log, c.phrasePicker, phrasebookDaily, scenario, p.User, dailyErrorData{User: p.User})
+	return pickPhraseOrFallback(ctx, c.log, c.phrasePicker, phrasebookDaily, scenario, p.User, dailyErrorData{User: p.User, ResetHour: c.redeemer.ResetHour()})
 }
