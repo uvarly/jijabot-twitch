@@ -7,10 +7,8 @@ import (
 	"testing"
 	"time"
 
-	_ "modernc.org/sqlite"
-
-	"jijabot/internal/database"
 	"jijabot/internal/mining"
+	"jijabot/internal/testutil"
 	"jijabot/internal/users"
 	"jijabot/internal/wallet"
 )
@@ -28,30 +26,6 @@ type fakeRNG struct {
 }
 
 func (r fakeRNG) Int64N(_ int64) int64 { return r.value }
-
-func newTestDB(t *testing.T) *sql.DB {
-	t.Helper()
-
-	db, err := sql.Open("sqlite", "file::memory:?_pragma=foreign_keys(1)")
-	if err != nil {
-		t.Fatalf("failed to open test database: %v", err)
-	}
-
-	db.SetMaxIdleConns(1)
-	db.SetMaxOpenConns(1)
-
-	if err := database.Migrate(context.Background(), db); err != nil {
-		t.Fatalf("failed to migrate test database: %v", err)
-	}
-
-	t.Cleanup(func() {
-		if err := db.Close(); err != nil {
-			t.Errorf("failed to close test database: %v", err)
-		}
-	})
-
-	return db
-}
 
 func newTestMiner(
 	t *testing.T,
@@ -182,7 +156,7 @@ func TestMiner_Mine(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			db := newTestDB(t)
+			db := testutil.NewDB(t)
 			clock := &fakeClock{now: time.Date(2026, 12, 26, 12, 0, 0, 0, time.UTC)}
 			miner := newTestMiner(t, db, tt.minAmount, tt.maxAmount, time.Hour, clock, tt.rng)
 
@@ -218,41 +192,47 @@ func TestMiner_Mine(t *testing.T) {
 	}
 }
 
-// func TestMiner_Mine_Cooldown(t *testing.T) {
-// 	t.Parallel()
+func TestMiner_Mine_Cooldown(t *testing.T) {
+	t.Parallel()
 
-// 	db := newTestDB(t)
-// 	clock := &fakeClock{now: time.Date(2026, 12, 26, 12, 0, 0, 0, time.UTC)}
-// 	miner := newTestMiner(t, db, 10, 10, time.Hour, clock, fakeRNG{value: 0})
+	db := testutil.NewDB(t)
+	clock := &fakeClock{now: time.Date(2026, 12, 26, 12, 0, 0, 0, time.UTC)}
+	miner := newTestMiner(t, db, 10, 10, time.Hour, clock, fakeRNG{value: 0})
 
-// 	first, err := miner.Mine(context.Background(), "twitch-1", "foo")
-// 	if err != nil {
-// 		t.Fatalf("first Mine failed: %v", err)
-// 	}
+	first, err := miner.Mine(context.Background(), "twitch-1", "foo")
+	if err != nil {
+		t.Fatalf("first Mine failed: %v", err)
+	}
 
-// 	if first.NewBalance != 10 {
-// 		t.Errorf("first balance mismatch: got %d, want %d", first.NewBalance, 10)
-// 	}
+	if first.NewBalance != 10 {
+		t.Errorf("first balance mismatch: got %d, want %d", first.NewBalance, 10)
+	}
 
-// 	_, err = miner.Mine(context.Background(), "twitch-1", "foo")
-// 	if !errors.Is(err, mining.ErrCooldown) {
-// 		t.Fatalf("second Mine error mismatch: got %v, want %v", err, mining.ErrCooldown)
-// 	}
+	_, err = miner.Mine(context.Background(), "twitch-1", "foo")
 
-// 	userID := userIDByUsername(t, db, "foo")
+	var cooldownErr *mining.CooldownError
+	if !errors.As(err, &cooldownErr) {
+		t.Fatalf("second Mine error mismatch: got %v, want *mining.CooldownError", err)
+	}
 
-// 	if amounts := mineAmounts(t, db, userID); len(amounts) != 1 {
-// 		t.Errorf("mine history count mismatch after cooldown: got %d, want 1", len(amounts))
-// 	}
+	if cooldownErr.Remaining != time.Hour {
+		t.Errorf("cooldown remaining mismatch: got %v, want %v", cooldownErr.Remaining, time.Hour)
+	}
 
-// 	clock.Advance(time.Hour)
+	userID := userIDByUsername(t, db, "foo")
 
-// 	second, err := miner.Mine(context.Background(), "twitch-1", "foo")
-// 	if err != nil {
-// 		t.Fatalf("third Mine failed: %v", err)
-// 	}
+	if amounts := mineAmounts(t, db, userID); len(amounts) != 1 {
+		t.Errorf("mine history count mismatch after cooldown: got %d, want 1", len(amounts))
+	}
 
-// 	if second.NewBalance != 20 {
-// 		t.Errorf("second balance mismatch: got %d, want %d", second.NewBalance, 20)
-// 	}
-// }
+	clock.Advance(time.Hour)
+
+	second, err := miner.Mine(context.Background(), "twitch-1", "foo")
+	if err != nil {
+		t.Fatalf("third Mine failed: %v", err)
+	}
+
+	if second.NewBalance != 20 {
+		t.Errorf("second balance mismatch: got %d, want %d", second.NewBalance, 20)
+	}
+}
