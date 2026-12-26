@@ -10,7 +10,27 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-var configPath = filepath.Join("config", "config.yaml")
+func baseDir() string {
+	if _, err := os.Stat(filepath.Join("config", "config.yaml")); err == nil {
+		return "."
+	}
+
+	if exe, err := os.Executable(); err == nil {
+		root := filepath.Dir(filepath.Dir(exe))
+		if _, err := os.Stat(filepath.Join(root, "config", "config.yaml")); err == nil {
+			return root
+		}
+	}
+
+	return "."
+}
+
+func resolvePath(base, p string) string {
+	if filepath.IsAbs(p) {
+		return p
+	}
+	return filepath.Join(base, p)
+}
 
 type Config struct {
 	Database   DatabaseConfig   `yaml:"database"`
@@ -104,7 +124,9 @@ type LoggingConfig struct {
 }
 
 func NewConfig() (Config, error) {
-	data, err := os.ReadFile(configPath)
+	base := baseDir()
+
+	data, err := os.ReadFile(filepath.Join(base, "config", "config.yaml"))
 	if err != nil {
 		return Config{}, fmt.Errorf("failed to read config file: %w", err)
 	}
@@ -114,6 +136,10 @@ func NewConfig() (Config, error) {
 	if err := yaml.Unmarshal(data, &cfg); err != nil {
 		return Config{}, fmt.Errorf("failed to unmarshal config: %w", err)
 	}
+
+	cfg.Database.Path = resolvePath(base, cfg.Database.Path)
+	cfg.Phrasebook.Path = resolvePath(base, cfg.Phrasebook.Path)
+	cfg.Oauth.TokenFilePath = resolvePath(base, cfg.Oauth.TokenFilePath)
 
 	validate := validator.New()
 	if err := validate.Struct(cfg); err != nil {
