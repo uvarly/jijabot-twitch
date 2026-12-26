@@ -54,6 +54,7 @@ type RanksEntry struct {
 
 type CommandsConfig struct {
 	Daily    DailyConfig    `yaml:"daily" validate:"required"`
+	Mine     MineConfig     `yaml:"mine" validate:"required"`
 	Bet      BetConfig      `yaml:"bet" validate:"required"`
 	Duel     DuelConfig     `yaml:"duel" validate:"required"`
 	ArenaTop ArenaTopConfig `yaml:"arena_top" validate:"required"`
@@ -62,6 +63,12 @@ type CommandsConfig struct {
 type DailyConfig struct {
 	JijaCoinAmount int64 `yaml:"jija_coin_amount" validate:"min=0"`
 	ResetHourUTC   int   `yaml:"reset_hour_utc" validate:"min=0,max=23"`
+}
+
+type MineConfig struct {
+	MinAmount int64         `yaml:"min_amount" validate:"required,min=1"`
+	MaxAmount int64         `yaml:"max_amount" validate:"required,gtefield=MinAmount"`
+	Cooldown  time.Duration `yaml:"cooldown" validate:"required,min=1s"`
 }
 
 type BetConfig struct {

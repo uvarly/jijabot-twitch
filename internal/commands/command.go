@@ -7,6 +7,7 @@ import (
 	"jijabot/internal/duelling"
 	"jijabot/internal/gambling"
 	"jijabot/internal/logger"
+	"jijabot/internal/mining"
 )
 
 const fallbackMessage = "@%s, что-то пошло не так, попробуй позже."
@@ -64,6 +65,10 @@ type StatsProvider interface {
 
 type RankProvider interface {
 	Rank(rating int) string
+}
+
+type Miner interface {
+	Mine(ctx context.Context, twitchUserID, username string) (mining.Result, error)
 }
 
 func pickPhraseOrFallback(ctx context.Context, log logger.Logger, phrasePicker PhrasePicker, command, scenario, user string, data any) string {

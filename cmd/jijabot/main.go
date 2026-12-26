@@ -19,6 +19,7 @@ import (
 	"jijabot/internal/gambling"
 	"jijabot/internal/grant"
 	"jijabot/internal/logger"
+	"jijabot/internal/mining"
 	"jijabot/internal/oauth"
 	"jijabot/internal/phrasebook"
 	"jijabot/internal/reward"
@@ -157,10 +158,21 @@ func run(log logger.Logger) error {
 		cfg.JijaBot.Commands.Duel.MMR.ELO.KFactor,
 	)
 
+	miner := mining.NewMiner(
+		db,
+		users.NewSQLiteRepository(db),
+		mining.NewSQLiteMineHistoryRepository(db),
+		wallet.NewSQLiteRepository(db),
+		cfg.JijaBot.Commands.Mine.MinAmount,
+		cfg.JijaBot.Commands.Mine.MaxAmount,
+		cfg.JijaBot.Commands.Mine.Cooldown,
+	)
+
 	router := commands.NewRouter(bot, log)
 	router.Register(commands.NewHiCommand(streamerChecker, phrasePicker, log))
 	router.Register(commands.NewBalanceCommand(balanceGetter, phrasePicker, log))
 	router.Register(commands.NewDailyCommand(dailyRedeemer, phrasePicker, log))
+	router.Register(commands.NewMineCommand(miner, phrasePicker, log))
 	router.Register(commands.NewBetCommand(betPlacer, phrasePicker, log))
 	router.Register(commands.NewGrantCommand(streamerChecker, granter, phrasePicker, log))
 	router.Register(commands.NewArenaCommand(phrasePicker, log))

@@ -23,7 +23,7 @@ func (RealClock) Now() time.Time { return time.Now() }
 type Option func(*DailyRedeemer)
 
 func WithClock(clock Clock) Option {
-	return func(dc *DailyRedeemer) { dc.clock = clock }
+	return func(dr *DailyRedeemer) { dr.clock = clock }
 }
 
 type DailyRedeemer struct {
@@ -63,29 +63,29 @@ func NewDailyRedeemer(
 	return dailyRedeemer
 }
 
-func (dc *DailyRedeemer) Amount() int64 { return dc.amount }
+func (dr *DailyRedeemer) Amount() int64 { return dr.amount }
 
-func (dc *DailyRedeemer) ResetHour() int { return dc.resetHour }
+func (dr *DailyRedeemer) ResetHour() int { return dr.resetHour }
 
-func (dc *DailyRedeemer) Redeem(ctx context.Context, twitchUserID, username string) (int64, error) {
-	tx, err := dc.txBeginner.BeginTx(ctx, nil)
+func (dr *DailyRedeemer) Redeem(ctx context.Context, twitchUserID, username string) (int64, error) {
+	tx, err := dr.txBeginner.BeginTx(ctx, nil)
 	if err != nil {
 		return 0, fmt.Errorf("failed to begin transaction: %w", err)
 	}
 	defer tx.Rollback()
 
-	userTx := dc.userRepository.WithExecutor(tx)
-	redeemTx := dc.redeemHistoryRepository.WithExecutor(tx)
-	walletTx := dc.walletRepository.WithExecutor(tx)
+	userTx := dr.userRepository.WithExecutor(tx)
+	redeemTx := dr.redeemHistoryRepository.WithExecutor(tx)
+	walletTx := dr.walletRepository.WithExecutor(tx)
 
 	user, err := userTx.GetOrCreate(ctx, twitchUserID, username)
 	if err != nil {
 		return 0, fmt.Errorf("failed to get or create user: %w", err)
 	}
 
-	period := dailywindow.Key(dc.clock.Now(), dc.resetHour)
+	period := dailywindow.Key(dr.clock.Now(), dr.resetHour)
 
-	if err := redeemTx.Record(ctx, user.ID, dc.amount, period); err != nil {
+	if err := redeemTx.Record(ctx, user.ID, dr.amount, period); err != nil {
 		if errors.Is(err, ErrAlreadyRedeemed) {
 			return 0, ErrAlreadyRedeemed
 		}
@@ -93,7 +93,7 @@ func (dc *DailyRedeemer) Redeem(ctx context.Context, twitchUserID, username stri
 		return 0, fmt.Errorf("failed to record redeem: %w", err)
 	}
 
-	balance, err := walletTx.Credit(ctx, user.ID, dc.amount)
+	balance, err := walletTx.Credit(ctx, user.ID, dr.amount)
 	if err != nil {
 		return 0, fmt.Errorf("failed to credit wallet: %w", err)
 	}

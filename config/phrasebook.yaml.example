@@ -201,3 +201,14 @@ duel_cancel:
   success: # required params: {{.ChallengerUser}}, {{.OpponentUser}}
     - text: "@{{.ChallengerUser}} отменил дуэль с @{{.OpponentUser}}."
       weight: 1.0
+
+mine:
+  internal_error: # required params: {{.User}}
+    - text: "@{{.User}}, что-то пошло не так, попробуй позже."
+      weight: 1.0
+  on_cooldown: # required params: {{.User}}, {{.TimeRemaining}}
+    - text: "@{{.User}}, кирка ещё остывает! Возвращайся через {{.TimeRemaining}}."
+      weight: 1.0
+  success: # required params: {{.User}}, {{.Amount}}, {{.NewBalance}}
+    - text: "@{{.User}} ударил киркой по жиже и добыл +{{.Amount}} жижа-коинов! Баланс: {{.NewBalance}}."
+      weight: 1.0

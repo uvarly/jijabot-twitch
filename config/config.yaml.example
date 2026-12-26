@@ -12,6 +12,9 @@ phrasebook:
     - daily.internal_error
     - daily.already_redeemed
     - daily.success
+    - mine.internal_error
+    - mine.on_cooldown
+    - mine.success
     - bet.internal_error
     - bet.invalid_amount_missing_args
     - bet.invalid_amount_not_integer
@@ -81,6 +84,10 @@ jija_bot:
     daily:
       jija_coin_amount: 10
       reset_hour_utc: 12
+    mine:
+      min_amount: 1
+      max_amount: 5
+      cooldown: 5m
     bet:
       base_probability: 0.45
       payout_multiple: 2.0
