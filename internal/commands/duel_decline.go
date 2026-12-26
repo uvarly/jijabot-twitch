@@ -44,7 +44,7 @@ func (c *DuelDeclineCommand) Name() string {
 
 func (c *DuelDeclineCommand) Execute(ctx context.Context, p Payload, r Responder) error {
 	if p.UserID == "" {
-		c.log.ErrorContext(ctx, "duel command attempted without a twitch user id", "user_id", p.UserID)
+		c.log.ErrorContext(ctx, "duel_decline command attempted without a twitch user id", "user_id", p.UserID)
 		return r.Say(c.pickError(ctx, phrasebookDuelDeclineInternalError, p))
 	}
 

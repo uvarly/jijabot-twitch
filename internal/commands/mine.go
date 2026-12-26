@@ -4,9 +4,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
+
 	"jijabot/internal/logger"
 	"jijabot/internal/mining"
-	"time"
 )
 
 const (
@@ -41,7 +42,7 @@ func NewMineCommand(miner Miner, phrasePicker PhrasePicker, log logger.Logger) *
 	return &MineCommand{
 		miner:        miner,
 		phrasePicker: phrasePicker,
-		log:          log.With("command", "!grant"),
+		log:          log.With("command", "!mine"),
 	}
 }
 
@@ -52,7 +53,7 @@ func (c *MineCommand) Name() string {
 func (c *MineCommand) Execute(ctx context.Context, p Payload, r Responder) error {
 	if p.UserID == "" {
 		c.log.ErrorContext(ctx, "mine command attempted without a twitch user id", "user_id", p.UserID)
-		return r.Say(c.pickError(ctx, "", p))
+		return r.Say(c.pickError(ctx, phrasebookMineInternalError, p))
 	}
 
 	result, err := c.miner.Mine(ctx, p.UserID, p.User)
@@ -78,7 +79,7 @@ func (c *MineCommand) Execute(ctx context.Context, p Payload, r Responder) error
 }
 
 func (c *MineCommand) pickError(ctx context.Context, scenario string, p Payload) string {
-	return pickPhraseOrFallback(ctx, c.log, c.phrasePicker, phrasebookMine, "", scenario, p.User)
+	return pickPhraseOrFallback(ctx, c.log, c.phrasePicker, phrasebookMine, scenario, p.User, mineErrorData{User: p.User})
 }
 
 func formatTimeRemaining(d time.Duration) string {
